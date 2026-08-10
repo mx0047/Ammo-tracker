@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AmmoTracker - Sledovanie Spotreby Streliva</title>
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #121510;
+            --card-bg: rgba(28, 35, 24, 0.7);
+            --card-border: rgba(143, 164, 131, 0.15);
+            --accent-color: #799a60;
+            --accent-glow: rgba(121, 154, 96, 0.35);
+            --accent-secondary: #c4a46a;
+            --text-color: #eaede6;
+            --text-muted: #8d9687;
+            --success: #5dd47d;
+            --warning: #ff9500;
+            --danger: #ff453a;
+            --font-family: 'Outfit', sans-serif;
+            --glass-blur: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-family);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(121, 154, 96, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(196, 164, 106, 0.08) 0%, transparent 40%);
+            background-attachment: fixed;
+            padding-bottom: 95px; /* Spodné miesto kvôli fixnému menu */
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px; /* Užší kontajner pre lepší mobilný vzhľad */
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0 25px 0;
+            border-bottom: 1px solid var(--card-border);
+            margin-bottom: 25px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, var(--accent-color), var(--accent-secondary));
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+
+        .logo-text h1 {
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(to right, #ffffff, #8d9687);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-text span {
+            font-size: 11px;
+            color: var(--accent-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            display: block;
+            margin-top: -2px;
+        }
+
+        .user-status {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(var(--glass-blur));
+            padding: 8px 16px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .user-status:hover {
+            border-color: var(--accent-color);
+            background: rgba(121, 154, 96, 0.05);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50px;
+            background-color: var(--accent-color);
+            box-shadow: 0 0 8px var(--accent-color);
+        }
+
+        .status-dot.admin { background-color: var(--success); box-shadow: 0 0 8px var(--success); }
+        .status-dot.deputy { background-color: var(--warning); box-shadow: 0 0 8px var(--warning); }
+        .status-dot.viewer { background-color: var(--text-muted); box-shadow: none; }
+
+        /* UNIFORM BOTTOM NAVIGATION FOR ALL SCREEN SIZES */
+        nav.nav-bottom-menu {
+            position: fixed;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 30px);
+            max-width: 600px;
+            background: rgba(20, 24, 18, 0.88);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            display: flex;
+            justify-content: space-around;
+            padding: 8px;
+            z-index: 999;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        }
+
+        .nav-menu-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 9px;
+            font-weight: 500;
+            gap: 4px;
+            flex: 1;
+            cursor: pointer;
+            padding: 6px 2px;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-menu-btn-icon {
+            font-size: 18px;
+        }
+
+        .nav-menu-btn.active {
+            color: var(--accent-color);
+            background: rgba(108, 99, 255, 0.08);
+        }
+
+        /* Glassmorphism Cards */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(var(--glass-blur));
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .card-title {
+            font-size: 17px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Dashboard specific styling */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 12px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--accent-color);
+            opacity: 0.7;
+        }
+
+        .stat-card.powder::after { background: var(--warning); }
+        .stat-card.bullets::after { background: var(--success); }
+        .stat-card.finished::after { background: linear-gradient(90deg, var(--accent-color), var(--accent-secondary)); }
+
+        .stat-val {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 4px 0;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Shooters Standings */
+        .shooters-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .shooter-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .shooter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .shooter-name {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .shooter-badge {
+            font-size: 9px;
+            padding: 2px 7px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .badge-admin { background: rgba(67, 233, 123, 0.15); color: var(--success); }
+        .badge-deputy { background: rgba(247, 151, 30, 0.15); color: var(--warning); }
+        .badge-shooter { background: rgba(108, 99, 255, 0.15); color: var(--accent-color); }
+
+        .progress-bar-container {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-color), var(--accent-secondary));
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.8s cubic-bezier(0.1, 0.8, 0.2, 1);
+        }
+
+        .shooter-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .shooter-remaining {
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .countdown-info {
+            text-align: center;
+            font-size: 11px;
+            background: rgba(108, 99, 255, 0.05);
+            border: 1px dashed var(--accent-color);
+            padding: 8px;
+            border-radius: 10px;
+            margin-top: 12px;
+            color: var(--accent-color);
+        }
+
+        /* Forms styling */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            color: var(--text-color);
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 10px rgba(108, 99, 255, 0.15);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            background: var(--accent-color);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            filter: brightness(1.1);
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-color);
+            border: 1px solid var(--card-border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 4px 15px rgba(255, 77, 77, 0.3);
+        }
+
+        /* Two column layout inside forms */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        /* Payments distribution section */
+        .payments-box {
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.1);
+            margin-bottom: 15px;
+        }
+
+        .payment-row {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 10px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .payment-row:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Data list / History table */
+        .history-list {
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .history-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .history-title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .history-date {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .history-meta {
+            font-size: 11px;
+            color: var(--accent-secondary);
+        }
+
+        .history-action {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .history-amount {
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .trash-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 14px;
+            padding: 4px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .trash-btn:hover {
+            color: var(--danger);
+            background: rgba(255, 77, 77, 0.1);
+        }
+
+        /* Modal styling */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(7, 8, 16, 0.85);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: #111526;
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 24px;
+            width: 100%;
+            max-width: 400px;
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.1, 0.8, 0.2, 1);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .alert {
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid transparent;
+        }
+
+        .alert-info {
+            background: rgba(108, 99, 255, 0.1);
+            border-color: rgba(108, 99, 255, 0.2);
+            color: #d1cfff;
+        }
+
+        .alert-warning {
+            background: rgba(247, 151, 30, 0.1);
+            border-color: rgba(247, 151, 30, 0.2);
+            color: #ffdeb3;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .admin-action {
+            display: none;
+        }
+
+        .has-admin-access .admin-action {
+            display: block;
+        }
+
+        .no-admin-access-msg {
+            text-align: center;
+            padding: 30px 15px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        /* Billing Table custom CSS */
+        .billing-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .billing-table th, .billing-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .billing-table th {
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 12px;
+            }
+
+            .card {
+                padding: 16px;
+                border-radius: 16px;
+            }
+
+            header {
+                padding: 10px 0 15px 0;
+                margin-bottom: 15px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .payment-row {
+                grid-template-columns: 1.2fr 1fr;
+            }
+            
+            /* Prispôsobenie menu pre veľmi malé displeje */
+            .nav-menu-btn {
+                font-size: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <header>
+        <div class="logo">
+            <div class="logo-icon">🎯</div>
+            <div class="logo-text">
+                <h1>AmmoTracker</h1>
+                <span>Sledovanie 9mm streliva</span>
+            </div>
+        </div>
+
+        <div class="user-status" onclick="openLoginModal()">
+            <div id="user-role-dot" class="status-dot viewer"></div>
+            <span id="user-role-text">Strelec</span>
+            <span>▼</span>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT SECTIONS -->
+
+    <!-- Section 1: Dashboard -->
+    <div id="section-dashboard" class="section active">
+        <!-- Shooters Quotas (Countdown) -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">🎯 Nároky a spotreba strelcov</h2>
+                    <p class="card-subtitle">Odpočítavanie z celkového množstva nakúpených komponentov (Fér podiel)</p>
+                </div>
+            </div>
+            <div id="dashboard-shooters-list" class="shooters-list">
+                <!-- Dynamic cards loaded via JS -->
+            </div>
+            <div class="countdown-info" id="f-quota-info">
+                Každý strelec má nárok na rovný podiel z nakúpených komponentov. Spotrebou nábojov sa tento nárok znižuje.
+            </div>
+        </div>
+
+        <!-- Stock status -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">📦 Aktuálny stav skladu</h2>
+                    <p class="card-subtitle">Množstvo dostupných komponentov a vyrobených nábojov</p>
+                </div>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card bullets">
+                    <div class="stat-label">Gule</div>
+                    <div id="stock-bullets" class="stat-val">0 ks</div>
+                </div>
+                <div class="stat-card bullets">
+                    <div class="stat-label">Hulsne</div>
+                    <div id="stock-cases" class="stat-val">0 ks</div>
+                </div>
+                <div class="stat-card bullets">
+                    <div class="stat-label">Zápalky</div>
+                    <div id="stock-primers" class="stat-val">0 ks</div>
+                </div>
+                <div class="stat-card powder">
+                    <div class="stat-label">Prach</div>
+                    <div id="stock-powder" class="stat-val">0 g</div>
+                </div>
+            </div>
+            <div class="stats-grid" style="grid-template-columns: 1fr; margin-bottom: 0;">
+                <div class="stat-card finished" style="padding: 15px;">
+                    <div class="stat-label">Hotové vyrobené 9mm náboje</div>
+                    <div id="stock-finished" class="stat-val" style="font-size: 30px; color: var(--success);">0 ks</div>
+                    <div class="card-subtitle" style="text-align: center; margin-top: 5px;">
+                        Tieto náboje sú fyzicky vyrobené a pripravené na odstrel
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dillon Bullet Cost Calculator -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">🪙 Kalkulačka ceny prebíjaného streliva</h2>
+                    <p class="card-subtitle">Výpočet vlastných nákladov na 1 ks a 1000 ks nábojov</p>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="calc-bullet-price">Cena gule (1 ks / €)</label>
+                    <input type="number" id="calc-bullet-price" step="0.001" min="0" value="0.080" oninput="calculateBulletCost()">
+                </div>
+                <div class="form-group">
+                    <label for="calc-case-price">Cena hulsne (1 ks / €)</label>
+                    <input type="number" id="calc-case-price" step="0.001" min="0" value="0.000" oninput="calculateBulletCost()">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="calc-primer-price">Cena zápalky (1 ks / €)</label>
+                    <input type="number" id="calc-primer-price" step="0.001" min="0" value="0.045" oninput="calculateBulletCost()">
+                </div>
+                <div class="form-group">
+                    <label for="calc-powder-price">Cena strelného prachu (1 kg / €)</label>
+                    <input type="number" id="calc-powder-price" step="0.1" min="0" value="160.0" oninput="calculateBulletCost()">
+                </div>
+            </div>
+
+            <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-top: 15px; margin-bottom: 0;">
+                <div class="stat-card" style="padding: 10px;">
+                    <div class="stat-label">Cena za 1 ks</div>
+                    <div id="cost-per-bullet" class="stat-val" style="color: var(--success); font-size: 16px;">0.000 €</div>
+                </div>
+                <div class="stat-card" style="padding: 10px;">
+                    <div class="stat-label">Cena za 1000 ks</div>
+                    <div id="cost-per-1000" class="stat-val" style="color: var(--success); font-size: 16px;">0.00 €</div>
+                </div>
+                <div class="stat-card" style="padding: 10px;">
+                    <div class="stat-label">Úspora vs Fabrika*</div>
+                    <div id="cost-savings-1000" class="stat-val" style="color: var(--warning); font-size: 16px;">0.00 €</div>
+                </div>
+            </div>
+            <p class="card-subtitle" style="font-size: 10px; margin-top: 8px; text-align: right;">
+                *Úspora na 1000 ks prebíjaných nábojov oproti továrenským (počítaná pri cene 0.28 € za kus).
+            </p>
+        </div>
+    </div>
+
+    <!-- Section 2: Purchases (Nákupy) -->
+    <div id="section-nakupy" class="section">
+        <div class="card admin-action">
+            <div class="card-header">
+                <h2 class="card-title">🛒 Nový nákup komponentov</h2>
+            </div>
+            <form id="purchase-form" onsubmit="savePurchase(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="purchase-date">Dátum nákupu</label>
+                        <input type="date" id="purchase-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="purchase-cost">Celková cena (€)</label>
+                        <input type="number" id="purchase-cost" min="0" step="0.01" placeholder="0.00" required>
+                    </div>
+                </div>
+
+                <div class="alert alert-info">
+                    Zadajte nakúpené množstvá jednotlivých komponentov.
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="comp-bullets">Gule (ks)</label>
+                        <input type="number" id="comp-bullets" min="0" placeholder="napr. 6000" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="comp-cases">Hulsne (ks)</label>
+                        <input type="number" id="comp-cases" min="0" placeholder="napr. 6000" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="comp-primers">Zápalky (ks)</label>
+                        <input type="number" id="comp-primers" min="0" placeholder="napr. 6000" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="comp-powder">Strelný prach (g)</label>
+                        <input type="number" id="comp-powder" min="0" step="0.1" placeholder="napr. 2000" required>
+                    </div>
+                </div>
+
+                <div class="payments-box">
+                    <label style="margin-bottom: 10px; display: block; font-weight: 600;">Rozdelenie platieb medzi strelcov</label>
+                    <div id="purchase-payments-list">
+                        <!-- Dynamic payment row inputs loaded via JS based on active shooters -->
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 12px;">
+                        <span>Rozdelené spolu: <strong id="paid-sum">0.00 €</strong></span>
+                        <span id="paid-diff" style="color: var(--warning);">Zostáva rozdeliť: 0.00 €</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn">Uložiť nákup komponentov</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📜 História nákupov</h2>
+            </div>
+            <div class="history-list" id="purchase-history">
+                <!-- Loaded via JS -->
+            </div>
+        </div>
+
+        <!-- Purchases Balance Sheet -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">📊 Vyúčtovanie nákupov komponentov</h2>
+                    <p class="card-subtitle">Bilancia príspevkov strelcov na nákup prachu, zápaliek a striel</p>
+                </div>
+            </div>
+            
+            <div class="stats-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 15px;">
+                <div class="stat-card finished" style="padding: 12px;">
+                    <div class="stat-label">Celkovo zaplatené za nákupy</div>
+                    <div id="comp-total-investment" class="stat-val" style="color: var(--accent-secondary);">0.00 €</div>
+                </div>
+                <div class="stat-card" style="padding: 12px;">
+                    <div class="stat-label">Fér podiel na 1 strelca</div>
+                    <div id="comp-share-per-shooter" class="stat-val">0.00 €</div>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto; width:100%; border: 1px solid var(--card-border); border-radius: 12px; background: rgba(0,0,0,0.15); margin-bottom:10px;">
+                <table class="billing-table">
+                    <thead>
+                        <tr>
+                            <th style="padding: 10px 12px;">Strelec</th>
+                            <th style="padding: 10px 12px;">Uhradené za komponenty</th>
+                            <th style="padding: 10px 12px;">Fér podiel</th>
+                            <th style="padding: 10px 12px;">Bilancia (Dlh / Prebytok)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comp-balance-table-body">
+                        <!-- Loaded dynamically via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Platiaca história -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📜 História platieb za komponenty</h2>
+            </div>
+            <div class="history-list" id="payments-history-list">
+                <!-- Loaded via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 3: Production (Výroba) -->
+    <div id="section-vyroba" class="section">
+        <div class="card admin-action">
+            <div class="card-header">
+                <h2 class="card-title">🏭 Zaevidovať výrobu nábojov</h2>
+            </div>
+            <form id="production-form" onsubmit="saveProduction(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prod-date">Dátum výroby</label>
+                        <input type="date" id="prod-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="prod-qty">Počet vyrobených nábojov (ks)</label>
+                        <input type="number" id="prod-qty" min="1" placeholder="napr. 500" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="prod-notes">Poznámka / šarža</label>
+                    <input type="text" id="prod-notes" placeholder="napr. OAL 29.1mm, prach Vectan Ba9">
+                </div>
+                <div class="alert alert-warning" id="prod-stock-warning" style="display:none;">
+                    ⚠️ Pozor! Nemáte na sklade dostatok komponentov na výrobu tohto množstva nábojov!
+                </div>
+                <button type="submit" class="btn">Uložiť výrobnú dávku</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📜 História výroby</h2>
+            </div>
+            <div class="history-list" id="production-history">
+                <!-- Loaded via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 4: Consumption (Spotreba) -->
+    <div id="section-spotreba" class="section">
+        <div class="card admin-action">
+            <div class="card-header">
+                <h2 class="card-title">🔫 Zaznamenať spotrebu streliva</h2>
+            </div>
+            <form id="consumption-form" onsubmit="saveConsumption(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="cons-shooter">Strelec</label>
+                        <select id="cons-shooter" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="cons-date">Dátum odberu</label>
+                        <input type="date" id="cons-date" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="cons-qty">Počet odobratých nábojov (ks)</label>
+                        <input type="number" id="cons-qty" min="1" placeholder="napr. 150" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cons-notes">Poznámka / udalosť</label>
+                        <input type="text" id="cons-notes" placeholder="napr. Tréning, Súťaž, atď.">
+                    </div>
+                </div>
+                <div class="alert alert-warning" id="cons-stock-warning" style="display:none;">
+                    ⚠️ Na sklade nie je dostatok vyrobených nábojov!
+                </div>
+                <button type="submit" class="btn">Uložiť spotrebu</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📜 História spotreby</h2>
+            </div>
+            <div class="history-list" id="consumption-history">
+                <!-- Loaded via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 5: Dillon Press Equipment (Plnička Dillon) -->
+    <div id="section-plnicka" class="section">
+        <div class="card admin-action">
+            <div class="card-header">
+                <h2 class="card-title">🌀 Nová investícia do vybavenia Dillon</h2>
+            </div>
+            <form id="equipment-form" onsubmit="saveEquipment(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="eq-date">Dátum nákupu</label>
+                        <input type="date" id="eq-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="eq-type">Typ položky</label>
+                        <select id="eq-type" required>
+                            <option value="press">Prebíjací lis (hlavná investícia)</option>
+                            <option value="upgrade">Vylepšenie / Upgrade lisu</option>
+                            <option value="part">Náhradný diel / Údržba</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="eq-name">Názov / Popis</label>
+                        <input type="text" id="eq-name" placeholder="napr. Dillon XL750, Podávač striel, Náhradná ihla" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="eq-cost">Cena celkom (€)</label>
+                        <input type="number" id="eq-cost" min="0" step="0.01" placeholder="0.00" required>
+                    </div>
+                </div>
+
+                <div class="payments-box">
+                    <label style="margin-bottom: 10px; display: block; font-weight: 600;">Rozdelenie investície medzi strelcov</label>
+                    <div id="equipment-payments-list">
+                        <!-- Dynamic payment row inputs loaded via JS -->
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 12px;">
+                        <span>Rozdelené spolu: <strong id="eq-paid-sum">0.00 €</strong></span>
+                        <span id="eq-paid-diff" style="color: var(--warning);">Zostáva rozdeliť: 0.00 €</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn">Uložiť položku vybavenia</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">📊 Vyúčtovanie investícií do lisu Dillon</h2>
+                    <p class="card-subtitle">Prehľad príspevkov a finančného vyrovnania strelcov za techniku</p>
+                </div>
+            </div>
+            
+            <div class="stats-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 15px;">
+                <div class="stat-card finished" style="padding: 12px;">
+                    <div class="stat-label">Celková investícia</div>
+                    <div id="eq-total-investment" class="stat-val" style="color: var(--accent-secondary);">0.00 €</div>
+                </div>
+                <div class="stat-card" style="padding: 12px;">
+                    <div class="stat-label">Podiel na 1 strelca</div>
+                    <div id="eq-share-per-shooter" class="stat-val">0.00 €</div>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto; width:100%; border: 1px solid var(--card-border); border-radius: 12px; background: rgba(0,0,0,0.15); margin-bottom:10px;">
+                <table class="billing-table">
+                    <thead>
+                        <tr>
+                            <th style="padding: 10px 12px;">Strelec</th>
+                            <th style="padding: 10px 12px;">Uhradené za lis</th>
+                            <th style="padding: 10px 12px;">Fér podiel</th>
+                            <th style="padding: 10px 12px;">Bilancia (Dlh / Prebytok)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="eq-balance-table-body">
+                        <!-- Loaded dynamically via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📜 Vybavenie, náhradné diely a vylepšenia</h2>
+            </div>
+            <div class="history-list" id="equipment-history">
+                <!-- Loaded via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 6: Settings & Shooters (Nastavenia) -->
+    <div id="section-nastavenia" class="section">
+        <!-- Shooters Management -->
+        <div class="card admin-action">
+            <div class="card-header">
+                <h2 class="card-title">👥 Správa strelcov</h2>
+            </div>
+            <form id="shooter-form" onsubmit="addShooter(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="new-shooter-name">Meno nového strelca</label>
+                        <input type="text" id="new-shooter-name" placeholder="napr. Jozef Hraško" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new-shooter-role">Rola</label>
+                        <select id="new-shooter-role">
+                            <option value="shooter">Strelec (Len zobrazenie + možnosť zápisu spotreby)</option>
+                            <option value="deputy">Zástupca (Právo zapisovať nákup/výrobu)</option>
+                            <option value="admin">Administrátor (Plný prístup)</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn">Pridať strelca</button>
+            </form>
+
+            <div style="margin-top: 15px;">
+                <h3 style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">Aktuálny zoznam strelcov:</h3>
+                <div id="shooters-admin-list" class="history-list">
+                    <!-- Loaded via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Global Settings -->
+        <div class="card admin-action">
+            <div class="card-header">
+                <h2 class="card-title">⚙️ Konfigurácia komponentov</h2>
+            </div>
+            <div class="form-group">
+                <label for="setting-powder-load">Navážka prachu na 1 náboj (gramy)</label>
+                <input type="number" id="setting-powder-load" step="0.001" min="0.01" value="0.320" onchange="saveSettingPowder()">
+                <p class="card-subtitle" style="margin-top: 5px;">
+                    Použije sa na odpočet strelného prachu zo skladu pri evidencii výroby nábojov. (napr. 0.32 g = cca 5 grains).
+                </p>
+            </div>
+        </div>
+
+        <!-- Password Settings -->
+        <div class="card admin-action">
+            <div class="card-header">
+                <h2 class="card-title">🔑 Zmena prístupových hesiel</h2>
+            </div>
+            <form id="password-settings-form" onsubmit="saveCustomPasswords(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="setting-pass-admin">Heslo Administrátora</label>
+                        <input type="password" id="setting-pass-admin" placeholder="admin" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="setting-pass-deputy">Heslo Zástupcu</label>
+                        <input type="password" id="setting-pass-deputy" placeholder="zastupca" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="setting-pass-shooter">Heslo Strelca</label>
+                        <input type="password" id="setting-pass-shooter" placeholder="strelec" required>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; margin: 5px 0 15px 0; font-size: 13px; color: var(--text-muted);">
+                    <input type="checkbox" id="show-passwords-check" style="width: auto; cursor: pointer;" onchange="togglePasswordsVisibility(this)">
+                    <label for="show-passwords-check" style="margin-bottom: 0; cursor: pointer; user-select: none;">Zobraziť heslá</label>
+                </div>
+                <button type="submit" class="btn">Uložiť heslá</button>
+            </form>
+        </div>
+
+        <!-- Access control explanation -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">🔑 Prístupové práva</h2>
+            </div>
+            <p style="font-size: 13px; margin-bottom: 12px; color: var(--text-muted);">
+                Aplikácia rozlišuje tri úrovne prístupu:
+            </p>
+            <ul style="font-size: 13px; margin-left: 15px; color: var(--text-muted); margin-bottom: 15px; display: flex; flex-direction: column; gap: 6px;">
+                <li><strong>Admin</strong>: Plný prístup na zápis nákupov, výroby a správu strelcov.</li>
+                <li><strong>Zástupca</strong>: Právo pridávať nákupy a evidovať výrobu streliva. Nemôže mazať iných administrátorov/strelcov.</li>
+                <li><strong>Strelec</strong>: Prístup po overení heslom. Môže si zvoliť svoje meno a zapísať vlastnú spotrebu streliva (odber), nemá však prístup k zmenám skladu, nákupom a nastaveniam.</li>
+            </ul>
+            <button class="btn btn-secondary" onclick="openLoginModal()">Prihlásiť sa / Zmeniť rolu</button>
+        </div>
+
+        <!-- Backup and Restore -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">💾 Zálohovanie dát</h2>
+            </div>
+            <div class="alert alert-info">
+                Dáta sa ukladajú len v tomto prehliadači. Pre istotu si ich občas stiahnite a zálohujte.
+            </div>
+            <div class="form-row">
+                <button class="btn btn-secondary" onclick="exportData()">📤 Exportovať dáta (JSON)</button>
+                <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">📥 Importovať dáta (JSON)</button>
+            </div>
+            <input type="file" id="import-file" style="display: none;" accept=".json" onchange="importData(event)">
+        </div>
+
+    </div>
+</div>
+
+<!-- UNIFORM BOTTOM NAVIGATION MENU - OPTIMIZED FOR MOBILE DEVICES -->
+<nav class="nav-bottom-menu">
+    <button class="nav-menu-btn active" id="btn-nav-dashboard" onclick="switchSection('dashboard')">
+        <span class="nav-menu-btn-icon">📊</span>
+        <span>Prehľad</span>
+    </button>
+    <button class="nav-menu-btn" id="btn-nav-nakupy" onclick="switchSection('nakupy')">
+        <span class="nav-menu-btn-icon">🛒</span>
+        <span>Nákupy</span>
+    </button>
+    <button class="nav-menu-btn" id="btn-nav-vyroba" onclick="switchSection('vyroba')">
+        <span class="nav-menu-btn-icon">🏭</span>
+        <span>Výroba</span>
+    </button>
+    <button class="nav-menu-btn" id="btn-nav-spotreba" onclick="switchSection('spotreba')">
+        <span class="nav-menu-btn-icon">🔫</span>
+        <span>Spotreba</span>
+    </button>
+    <button class="nav-menu-btn" id="btn-nav-plnicka" onclick="switchSection('plnicka')">
+        <span class="nav-menu-btn-icon">🌀</span>
+        <span>Lis Dillon</span>
+    </button>
+    <button class="nav-menu-btn" id="btn-nav-nastavenia" onclick="switchSection('nastavenia')">
+        <span class="nav-menu-btn-icon">⚙️</span>
+        <span>Nastavenia</span>
+    </button>
+</nav>
+
+<!-- MODAL: OVERENIE STRELCA (LOGIN) -->
+<div id="login-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-title" style="font-size: 16px; letter-spacing: 0.5px;">🔐 OVERENIE STRELCA / PRÍSTUP</div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 15px; text-transform: uppercase;">
+            Zadajte prihlasovací kód a priezvisko pre prístup k evidencii streliva.
+        </div>
+        <div class="form-group">
+            <label for="select-login-shooter">Priezvisko strelca</label>
+            <select id="select-login-shooter">
+                <!-- Populated dynamically with last names -->
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="login-pnr">Prihlasovací kód (Heslo)</label>
+            <input type="password" id="login-pnr" placeholder="Zadajte prihlasovací kód">
+        </div>
+        <div id="login-error" class="alert alert-warning" style="display: none; padding: 8px 12px; margin-bottom: 15px;">
+            Neplatný kód pre zvoleného strelca!
+        </div>
+        <div class="form-row">
+            <button class="btn btn-secondary" onclick="closeLoginModal()">Zrušiť</button>
+            <button class="btn" onclick="verifyLogin()">Overiť prístup</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- DATABASE / STATE INITIALIZATION ---
+    
+    // Default values if local storage is empty
+    const DEFAULT_DATA = {
+        shooters: [
+            { id: "s1", name: "Miroslav Škuba", role: "admin" },
+            { id: "s2", name: "Marek Zach", role: "deputy" },
+            { id: "s3", name: "Roman Mozolič", role: "shooter" }
+        ],
+        settings: {
+            powder_per_bullet: 0.320, // grams per round
+            password_admin: "admin",
+            password_deputy: "zastupca",
+            password_shooter: "strelec",
+            calc_bullet: 0.080,
+            calc_case: 0.000,
+            calc_primer: 0.045,
+            calc_powder: 160.0
+        },
+        purchases: [
+            {
+                id: "p1",
+                date: "2026-08-01",
+                components: {
+                    bullets: 6000,
+                    cases: 6000,
+                    primers: 6000,
+                    powder: 2000 // 2kg
+                },
+                total_cost: 720,
+                payments: [
+                    { shooterId: "s1", amount: 240, date: "2026-08-01" },
+                    { shooterId: "s2", amount: 240, date: "2026-08-01" },
+                    { shooterId: "s3", amount: 240, date: "2026-08-02" }
+                ],
+                estimated_bullets: 6000
+            }
+        ],
+        productions: [
+            {
+                id: "pr1",
+                date: "2026-08-03",
+                quantity: 1500,
+                notes: "Prvá testovacia várka - prach Vectan Ba9"
+            }
+        ],
+        consumptions: [
+            {
+                id: "c1",
+                shooterId: "s1",
+                date: "2026-08-05",
+                quantity: 150,
+                notes: "Tréning na strelnici v Trnave"
+            },
+            {
+                id: "c2",
+                shooterId: "s2",
+                date: "2026-08-06",
+                quantity: 200,
+                notes: "Uvodné preteky sezóny"
+            },
+            {
+                id: "c3",
+                shooterId: "s3",
+                date: "2026-08-07",
+                quantity: 50,
+                notes: "Zastrelenie novej zbrane"
+            }
+        ],
+        equipment: [
+            {
+                id: "eq1",
+                date: "2026-07-10",
+                type: "press",
+                name: "Dillon XL750 prebíjací lis",
+                cost: 950,
+                payments: [
+                    { shooterId: "s1", amount: 316.67 },
+                    { shooterId: "s2", amount: 316.67 },
+                    { shooterId: "s3", amount: 316.66 }
+                ]
+            },
+            {
+                id: "eq2",
+                date: "2026-07-25",
+                type: "upgrade",
+                name: "Dillon Casefeeder (podávač nábojníc)",
+                cost: 320,
+                payments: [
+                    { shooterId: "s1", amount: 160 },
+                    { shooterId: "s2", amount: 160 },
+                    { shooterId: "s3", amount: 0 }
+                ]
+            }
+        ]
+    };
+
+    let appData = null;
+    let currentUserRole = "viewer"; // viewer | deputy | admin
+
+    // On Load
+    window.addEventListener('load', () => {
+        loadData();
+        setCurrentDateInputs();
+        updateUI();
+    });
+
+    // Set standard today date to all date inputs
+    function setCurrentDateInputs() {
+        const todayStr = new Date().toISOString().split('T')[0];
+        document.getElementById('purchase-date').value = todayStr;
+        document.getElementById('prod-date').value = todayStr;
+        document.getElementById('cons-date').value = todayStr;
+        document.getElementById('eq-date').value = todayStr;
+    }
+
+    // Load data from localStorage
+    function loadData() {
+        const raw = localStorage.getItem('ammo_tracker_data');
+        if (raw) {
+            try {
+                appData = JSON.parse(raw);
+                if (!appData.equipment) {
+                    appData.equipment = [];
+                }
+                if (appData.shooters) {
+                    appData.shooters.forEach(s => {
+                        if (s.name === "Miroslav Skuba") {
+                            s.name = "Miroslav Škuba";
+                        }
+                    });
+                }
+                if (!appData.settings) {
+                    appData.settings = {};
+                }
+                if (!appData.settings.password_admin) appData.settings.password_admin = "admin";
+                if (!appData.settings.password_deputy) appData.settings.password_deputy = "zastupca";
+                if (!appData.settings.password_shooter) appData.settings.password_shooter = "strelec";
+                if (appData.settings.calc_bullet === undefined) appData.settings.calc_bullet = 0.080;
+                if (appData.settings.calc_case === undefined) appData.settings.calc_case = 0.000;
+                if (appData.settings.calc_primer === undefined) appData.settings.calc_primer = 0.045;
+                if (appData.settings.calc_powder === undefined) appData.settings.calc_powder = 160.0;
+                // Save corrected name to storage
+                localStorage.setItem('ammo_tracker_data', JSON.stringify(appData));
+            } catch (e) {
+                console.error("Chyba načítania localStorage", e);
+                appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            }
+        } else {
+            appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            saveToStorage();
+        }
+        
+        // Load role session (temporary for browser tab lifetime)
+        const savedRole = sessionStorage.getItem('ammo_tracker_role');
+        currentUserRole = savedRole || "viewer";
+    }
+
+    // Save to localStorage
+    function saveToStorage() {
+        localStorage.setItem('ammo_tracker_data', JSON.stringify(appData));
+    }
+
+    // --- NAVIGATION LOGIC ---
+    function switchSection(sectionId) {
+        // Toggle sections
+        document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+        const targetSec = document.getElementById(`section-${sectionId}`);
+        if (targetSec) {
+            targetSec.classList.add('active');
+        }
+
+        // Toggle bottom menu buttons active state
+        document.querySelectorAll('nav.nav-bottom-menu .nav-menu-btn').forEach(btn => {
+            if (btn.getAttribute('onclick').includes(sectionId)) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+
+        // Refresh calculations and tables
+        updateUI();
+        
+        // Scroll to top of window when switching sections (useful for mobile)
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- UI UPDATER & CALCULATIONS ---
+    function updateUI() {
+        // Apply classes to show/hide admin actions
+        if (currentUserRole === 'admin' || currentUserRole === 'deputy') {
+            document.body.classList.add('has-admin-access');
+        } else {
+            document.body.classList.remove('has-admin-access');
+        }
+
+        // Update role indicator
+        const dot = document.getElementById('user-role-dot');
+        const text = document.getElementById('user-role-text');
+        
+        dot.className = 'status-dot';
+        if (currentUserRole === 'admin') {
+            dot.classList.add('admin');
+            text.innerText = 'Administrátor';
+        } else if (currentUserRole === 'deputy') {
+            dot.classList.add('deputy');
+            text.innerText = 'Zástupca';
+        } else {
+            dot.classList.add('viewer');
+            text.innerText = 'Hosť (Strelec)';
+        }
+
+        // Run calculations
+        const stock = calculateCurrentStock();
+        
+        // Update stock UI
+        document.getElementById('stock-bullets').innerText = `${stock.bullets.toLocaleString()} ks`;
+        document.getElementById('stock-cases').innerText = `${stock.cases.toLocaleString()} ks`;
+        document.getElementById('stock-primers').innerText = `${stock.primers.toLocaleString()} ks`;
+        document.getElementById('stock-powder').innerText = `${stock.powder.toFixed(1)} g`;
+        document.getElementById('stock-finished').innerText = `${stock.finished.toLocaleString()} ks`;
+
+        // Load dynamic elements
+        renderShootersDashboard(stock.totalPurchasedCartridges);
+        renderPurchasesList();
+        renderProductionsList();
+        renderConsumptionsList();
+        renderShootersDropdowns();
+        renderPaymentRows();
+        renderShootersAdminList();
+        renderEquipmentTab();
+        renderEquipmentPayments();
+        renderPaymentsHistory();
+
+        // Load settings to forms
+        if (appData.settings) {
+            const pInput = document.getElementById('setting-powder-load');
+            if (pInput) pInput.value = appData.settings.powder_per_bullet || 0.320;
+            
+            const bCalc = document.getElementById('calc-bullet-price');
+            if (bCalc) bCalc.value = appData.settings.calc_bullet || 0.080;
+            
+            const cCalc = document.getElementById('calc-case-price');
+            if (cCalc) cCalc.value = appData.settings.calc_case || 0.000;
+            
+            const prCalc = document.getElementById('calc-primer-price');
+            if (prCalc) prCalc.value = appData.settings.calc_primer || 0.045;
+            
+            const pwdCalc = document.getElementById('calc-powder-price');
+            if (pwdCalc) pwdCalc.value = appData.settings.calc_powder || 160.0;
+
+            const pwdAdmin = document.getElementById('setting-pass-admin');
+            if (pwdAdmin) {
+                if (currentUserRole === 'admin') {
+                    pwdAdmin.value = appData.settings.password_admin || "admin";
+                    pwdAdmin.disabled = false;
+                    pwdAdmin.placeholder = "admin";
+                } else {
+                    pwdAdmin.value = "********";
+                    pwdAdmin.disabled = true;
+                    pwdAdmin.placeholder = "Nedostatočné práva";
+                }
+            }
+            
+            const pwdDep = document.getElementById('setting-pass-deputy');
+            if (pwdDep) pwdDep.value = appData.settings.password_deputy || "zastupca";
+
+            const pwdShooter = document.getElementById('setting-pass-shooter');
+            if (pwdShooter) pwdShooter.value = appData.settings.password_shooter || "strelec";
+        }
+        calculateBulletCost();
+    }
+    // Main stock calculations
+    function calculateCurrentStock() {
+        let totalBullets = 0; let totalCases = 0; let totalPrimers = 0; let totalPowder = 0;
+        let totalPurchasedCartridges = 0;
+
+        appData.purchases.forEach(p => {
+            totalBullets += Number(p.components.bullets || 0);
+            totalCases += Number(p.components.cases || 0);
+            totalPrimers += Number(p.components.primers || 0);
+            totalPowder += Number(p.components.powder || 0);
+            totalPurchasedCartridges += Number(p.estimated_bullets || 0);
+        });
+
+        let totalProduced = 0;
+        const powderPerBullet = appData.settings?.powder_per_bullet || 0.320;
+        appData.productions.forEach(pr => {
+            totalProduced += Number(pr.quantity || 0);
+        });
+
+        const currentBullets = Math.max(0, totalBullets - totalProduced);
+        const currentCases = Math.max(0, totalCases - totalProduced);
+        const currentPrimers = Math.max(0, totalPrimers - totalProduced);
+        const currentPowder = Math.max(0, totalPowder - (totalProduced * powderPerBullet));
+
+        let totalConsumed = 0;
+        appData.consumptions.forEach(c => {
+            totalConsumed += Number(c.quantity || 0);
+        });
+
+        const currentFinished = Math.max(0, totalProduced - totalConsumed);
+
+        return {
+            bullets: currentBullets,
+            cases: currentCases,
+            primers: currentPrimers,
+            powder: currentPowder,
+            finished: currentFinished,
+            totalPurchasedCartridges: totalPurchasedCartridges,
+            totalConsumed: totalConsumed
+        };
+    }
+
+    // Renders the countdown of shooters quotas
+    function renderShootersDashboard(totalPurchasedCartridges) {
+        const listDiv = document.getElementById('dashboard-shooters-list');
+        listDiv.innerHTML = '';
+
+        const activeShooters = appData.shooters || [];
+        const numShooters = activeShooters.length;
+
+        if (numShooters === 0) {
+            listDiv.innerHTML = `<div class="no-admin-access-msg">Zatiaľ nie sú registrovaní žiadni strelci.</div>`;
+            return;
+        }
+
+        const sharePerShooter = Math.floor(totalPurchasedCartridges / numShooters);
+
+        activeShooters.forEach(s => {
+            let shooterConsumed = 0;
+            appData.consumptions.forEach(c => {
+                if (c.shooterId === s.id) {
+                    shooterConsumed += Number(c.quantity || 0);
+                }
+            });
+
+            const remaining = Math.max(0, sharePerShooter - shooterConsumed);
+            
+            let percent = 0;
+            if (sharePerShooter > 0) {
+                percent = Math.min(100, (remaining / sharePerShooter) * 100);
+            }
+
+            let totalPaid = 0;
+            appData.purchases.forEach(p => {
+                const pay = p.payments.find(paym => paym.shooterId === s.id);
+                if (pay) {
+                    totalPaid += Number(pay.amount || 0);
+                }
+            });
+
+            const card = document.createElement('div');
+            card.className = 'shooter-card';
+            
+            let roleLabel = 'Strelec';
+            let roleClass = 'badge-shooter';
+            if (s.role === 'admin') { roleLabel = 'Admin'; roleClass = 'badge-admin'; }
+            else if (s.role === 'deputy') { roleLabel = 'Zástupca'; roleClass = 'badge-deputy'; }
+
+            card.innerHTML = `
+                <div class="shooter-header">
+                    <span class="shooter-name" style="font-size: 16px; font-weight: 600;">${escapeHtml(s.name)}</span>
+                    <span class="shooter-badge ${roleClass}">${roleLabel}</span>
+                </div>
+                <div class="stats-grid" style="grid-template-columns: 1fr 1fr; margin-top: 10px; margin-bottom: 12px; gap: 8px;">
+                    <div class="stat-card" style="padding: 10px; border-radius: 12px; background: rgba(255,255,255,0.015); border: 1px solid var(--card-border);">
+                        <div class="stat-label" style="font-size: 9px; letter-spacing: 0.5px;">Voľné náboje</div>
+                        <div class="stat-val" style="font-size: 18px; margin: 2px 0; color: ${percent > 20 ? 'var(--success)' : 'var(--warning)'};">${remaining.toLocaleString()} ks</div>
+                    </div>
+                    <div class="stat-card" style="padding: 10px; border-radius: 12px; background: rgba(255,255,255,0.015); border: 1px solid var(--card-border);">
+                        <div class="stat-label" style="font-size: 9px; letter-spacing: 0.5px;">Zaplatené celkovo</div>
+                        <div class="stat-val" style="font-size: 18px; margin: 2px 0; color: var(--accent-secondary);">${totalPaid.toFixed(2)} €</div>
+                    </div>
+                </div>
+                <div class="progress-bar-container" style="margin: 0 0 6px 0;">
+                    <div class="progress-bar-fill" style="width: ${percent}%;"></div>
+                </div>
+                <div class="shooter-stats" style="font-size: 11px;">
+                    <span>Odobraté: ${shooterConsumed.toLocaleString()} ks</span>
+                    <span>Celkový nárok: ${sharePerShooter.toLocaleString()} ks</span>
+                </div>
+            `;
+            listDiv.appendChild(card);
+        });
+
+        document.getElementById('f-quota-info').innerHTML = `
+            Nákup: <strong>${totalPurchasedCartridges.toLocaleString()} ks</strong> sád komponentov rozdelených medzi 
+            <strong>${numShooters}</strong> strelcov. Každý má rovný nárok na 
+            <strong>${sharePerShooter.toLocaleString()} ks</strong> nábojov.
+        `;
+    }
+
+    function renderShootersDropdowns() {
+        const select = document.getElementById('cons-shooter');
+        if (!select) return;
+
+        const currentVal = select.value;
+        select.innerHTML = '<option value="" disabled selected>Vyberte strelca</option>';
+        
+        appData.shooters.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.innerText = s.name;
+            select.appendChild(opt);
+        });
+
+        if (currentVal && appData.shooters.find(s => s.id === currentVal)) {
+            select.value = currentVal;
+        }
+    }
+
+    function renderShootersAdminList() {
+        const div = document.getElementById('shooters-admin-list');
+        if (!div) return;
+
+        div.innerHTML = '';
+        appData.shooters.forEach(s => {
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            
+            const isAdmin = currentUserRole === 'admin';
+            
+            item.innerHTML = `
+                <div class="history-info" style="flex: 1;">
+                    <span class="history-title" style="font-weight:600;">${escapeHtml(s.name)}</span>
+                    <div style="margin-top: 5px; display: flex; align-items: center; gap: 8px;">
+                        <label style="margin-bottom:0; font-size:11px;" for="role-select-${s.id}">Rola:</label>
+                        <select id="role-select-${s.id}" style="width: auto; padding: 2px 6px; font-size: 11px; height: auto;" 
+                            ${!isAdmin ? 'disabled' : ''} onchange="changeShooterRole('${s.id}', this.value)">
+                            <option value="shooter" ${s.role === 'shooter' ? 'selected' : ''}>Strelec</option>
+                            <option value="deputy" ${s.role === 'deputy' ? 'selected' : ''}>Zástupca</option>
+                            <option value="admin" ${s.role === 'admin' ? 'selected' : ''}>Administrátor</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="history-action">
+                    ${(s.id !== 's1' && isAdmin) ? `
+                        <button class="trash-btn" onclick="deleteShooter('${s.id}')" title="Vymazať strelca">🗑️</button>
+                    ` : ''}
+                </div>
+            `;
+            div.appendChild(item);
+        });
+    }
+
+    function changeShooterRole(shooterId, newRole) {
+        if (currentUserRole !== 'admin') {
+            alert("Iba administrátor môže delegovať roly!");
+            return;
+        }
+        const shooter = appData.shooters.find(s => s.id === shooterId);
+        if (!shooter) return;
+
+        if (shooter.id === 's1' && newRole !== 'admin') {
+            const otherAdmins = appData.shooters.filter(s => s.role === 'admin' && s.id !== 's1');
+            if (otherAdmins.length === 0) {
+                alert("Nemôžete zmeniť rolu posledného administrátora! Musíte najskôr delegovať iného strelca za administrátora.");
+                return;
+            }
+        }
+
+        shooter.role = newRole;
+        saveToStorage();
+        updateUI();
+        alert(`Rola strelca ${shooter.name} bola úspešne zmenená.`);
+    }
+
+    function renderPaymentRows() {
+        const box = document.getElementById('purchase-payments-list');
+        if (!box) return;
+
+        box.innerHTML = '';
+        const costInput = document.getElementById('purchase-cost');
+        const totalCost = Number(costInput.value || 0);
+        const activeShooters = appData.shooters || [];
+        const numShooters = activeShooters.length;
+
+        const defaultShare = numShooters > 0 ? (totalCost / numShooters).toFixed(2) : 0;
+
+        activeShooters.forEach(s => {
+            const row = document.createElement('div');
+            row.className = 'payment-row';
+            row.innerHTML = `
+                <label style="margin-bottom:0;" for="pay-${s.id}">${escapeHtml(s.name)} (€):</label>
+                <input type="number" id="pay-${s.id}" class="shooter-pay-input" min="0" step="0.01" 
+                    value="${defaultShare}" data-shooter-id="${s.id}" oninput="recalcPaymentSum()">
+            `;
+            box.appendChild(row);
+        });
+
+        recalcPaymentSum();
+    }
+
+    function recalcPaymentSum() {
+        const costInput = document.getElementById('purchase-cost');
+        const totalCost = Number(costInput.value || 0);
+
+        let totalPaid = 0;
+        document.querySelectorAll('.shooter-pay-input').forEach(inp => {
+            totalPaid += Number(inp.value || 0);
+        });
+
+        document.getElementById('paid-sum').innerText = `${totalPaid.toFixed(2)} €`;
+
+        const diff = totalCost - totalPaid;
+        const diffSpan = document.getElementById('paid-diff');
+        if (Math.abs(diff) < 0.01) {
+            diffSpan.innerText = 'Suma sedí 👍';
+            diffSpan.style.color = 'var(--success)';
+        } else if (diff > 0) {
+            diffSpan.innerText = `Chýba rozdeliť: ${diff.toFixed(2)} €`;
+            diffSpan.style.color = 'var(--warning)';
+        } else {
+            diffSpan.innerText = `Prebytok: ${Math.abs(diff).toFixed(2)} €`;
+            diffSpan.style.color = 'var(--danger)';
+        }
+    }
+
+    // Auto-fill trigger on cost input change
+    document.getElementById('purchase-cost').addEventListener('input', () => {
+        const costInput = document.getElementById('purchase-cost');
+        const totalCost = Number(costInput.value || 0);
+        const inputs = document.querySelectorAll('.shooter-pay-input');
+        const num = inputs.length;
+        if (num > 0) {
+            const share = (totalCost / num).toFixed(2);
+            inputs.forEach(inp => {
+                inp.value = share;
+            });
+        }
+        recalcPaymentSum();
+    });
+
+    // Render Purchases History
+    function renderPurchasesList() {
+        const div = document.getElementById('purchase-history');
+        if (!div) return;
+
+        div.innerHTML = '';
+        const list = [...appData.purchases].sort((a,b) => new Date(b.date) - new Date(a.date));
+
+        if (list.length === 0) {
+            div.innerHTML = '<div class="no-admin-access-msg">Zatiaľ neboli zaevidované žiadne nákupy</div>';
+            return;
+        }
+
+        list.forEach(p => {
+            let paymentsDetail = '';
+            p.payments.forEach(pay => {
+                const shooter = appData.shooters.find(s => s.id === pay.shooterId);
+                if (shooter) {
+                    paymentsDetail += `${escapeHtml(shooter.name)}: ${pay.amount}€, `;
+                }
+            });
+            paymentsDetail = paymentsDetail.slice(0, -2);
+
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            item.innerHTML = `
+                <div class="history-info">
+                    <span class="history-title">Komponenty na ~${(p.estimated_bullets || 0).toLocaleString()} nábojov</span>
+                    <span class="history-date">Dátum: ${p.date} • Gule: ${p.components.bullets} ks | Hulsne: ${p.components.cases} ks | Zápalky: ${p.components.primers} ks | Prach: ${p.components.powder} g</span>
+                    <span class="history-meta" style="color:var(--text-muted);">Uhradené: ${paymentsDetail}</span>
+                </div>
+                <div class="history-action">
+                    <span class="history-amount" style="color: var(--accent-secondary);">${p.total_cost.toFixed(2)} €</span>
+                    <button class="trash-btn admin-action" onclick="deletePurchase('${p.id}')">🗑️</button>
+                </div>
+            `;
+            div.appendChild(item);
+        });
+    }
+
+    // Render Productions History
+    function renderProductionsList() {
+        const div = document.getElementById('production-history');
+        if (!div) return;
+
+        div.innerHTML = '';
+        const list = [...appData.productions].sort((a,b) => new Date(b.date) - new Date(a.date));
+
+        if (list.length === 0) {
+            div.innerHTML = '<div class="no-admin-access-msg">Zatiaľ nebola zaznamenaná žiadna výroba</div>';
+            return;
+        }
+
+        list.forEach(pr => {
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            item.innerHTML = `
+                <div class="history-info">
+                    <span class="history-title">Vyrobených +${(pr.quantity || 0).toLocaleString()} ks nábojov</span>
+                    <span class="history-date">Dátum: ${pr.date}</span>
+                    ${pr.notes ? `<span class="history-meta" style="color:var(--text-muted);">${escapeHtml(pr.notes)}</span>` : ''}
+                </div>
+                <div class="history-action">
+                    <button class="trash-btn admin-action" onclick="deleteProduction('${pr.id}')">🗑️</button>
+                </div>
+            `;
+            div.appendChild(item);
+        });
+    }
+
+    // Render Consumptions History
+    function renderConsumptionsList() {
+        const div = document.getElementById('consumption-history');
+        if (!div) return;
+
+        div.innerHTML = '';
+        const list = [...appData.consumptions].sort((a,b) => new Date(b.date) - new Date(a.date));
+
+        if (list.length === 0) {
+            div.innerHTML = '<div class="no-admin-access-msg">Zatiaľ nebola zaznamenaná žiadna spotreba streliva</div>';
+            return;
+        }
+
+        list.forEach(c => {
+            const shooter = appData.shooters.find(s => s.id === c.shooterId);
+            const nameStr = shooter ? shooter.name : 'Neznámy strelec';
+
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            item.innerHTML = `
+                <div class="history-info">
+                    <span class="history-title">${escapeHtml(nameStr)} odobral(a) ${c.quantity} ks</span>
+                    <span class="history-date">Dátum: ${c.date}</span>
+                    ${c.notes ? `<span class="history-meta" style="color:var(--text-muted);">${escapeHtml(c.notes)}</span>` : ''}
+                </div>
+                <div class="history-action">
+                    <span class="history-amount" style="color: var(--danger); font-size:14px;">-${c.quantity} ks</span>
+                    <button class="trash-btn admin-action" onclick="deleteConsumption('${c.id}')">🗑️</button>
+                </div>
+            `;
+            div.appendChild(item);
+        });
+    }
+
+    function renderEquipmentTab() {
+        const historyDiv = document.getElementById('equipment-history');
+        if (!historyDiv) return;
+
+        const list = [...(appData.equipment || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+        
+        historyDiv.innerHTML = '';
+        if (list.length === 0) {
+            historyDiv.innerHTML = '<div class="no-admin-access-msg">Zatiaľ neboli zaznamenané žiadne investície do lisu</div>';
+        } else {
+            list.forEach(eq => {
+                let typeLabel = 'Náhradný diel';
+                if (eq.type === 'press') typeLabel = 'Lis Dillon';
+                if (eq.type === 'upgrade') typeLabel = 'Upgrade/Vylepšenie';
+
+                let paymentsDetail = '';
+                eq.payments.forEach(pay => {
+                    const shooter = appData.shooters.find(s => s.id === pay.shooterId);
+                    if (shooter) {
+                        paymentsDetail += `${escapeHtml(shooter.name)}: ${pay.amount}€, `;
+                    }
+                });
+                paymentsDetail = paymentsDetail.slice(0, -2);
+
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.innerHTML = `
+                    <div class="history-info">
+                        <span class="history-title">${escapeHtml(eq.name)} (${typeLabel})</span>
+                        <span class="history-date">Dátum: ${eq.date}</span>
+                        <span class="history-meta" style="color: var(--text-muted);">Príspevky: ${paymentsDetail}</span>
+                    </div>
+                    <div class="history-action">
+                        <span class="history-amount" style="color: var(--accent-secondary);">${eq.cost.toFixed(2)} €</span>
+                        <button class="trash-btn admin-action" onclick="deleteEquipment('${eq.id}')">🗑️</button>
+                    </div>
+                `;
+                historyDiv.appendChild(item);
+            });
+        }
+
+        // Calculations for balance sheet
+        let totalEqCost = 0;
+        const activeShooters = appData.shooters || [];
+        const numShooters = activeShooters.length;
+
+        const paidDict = {};
+        activeShooters.forEach(s => paidDict[s.id] = 0);
+
+        (appData.equipment || []).forEach(eq => {
+            totalEqCost += Number(eq.cost || 0);
+            eq.payments.forEach(pay => {
+                if (paidDict[pay.shooterId] !== undefined) {
+                    paidDict[pay.shooterId] += Number(pay.amount || 0);
+                }
+            });
+        });
+
+        const sharePerShooter = numShooters > 0 ? (totalEqCost / numShooters) : 0;
+
+        document.getElementById('eq-total-investment').innerText = `${totalEqCost.toFixed(2)} €`;
+        document.getElementById('eq-share-per-shooter').innerText = `${sharePerShooter.toFixed(2)} €`;
+
+        const tableBody = document.getElementById('eq-balance-table-body');
+        tableBody.innerHTML = '';
+
+        if (numShooters === 0) {
+            tableBody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:15px; color:var(--text-muted);">Žiadni strelci</td></tr>`;
+            return;
+        }
+
+        activeShooters.forEach(s => {
+            const paidVal = paidDict[s.id] || 0;
+            const balance = paidVal - sharePerShooter;
+            
+            let balanceClass = '';
+            let balanceText = '';
+            if (balance > 0.01) {
+                balanceText = `+${balance.toFixed(2)} € (Prebytok)`;
+                balanceClass = 'style="color: var(--success); font-weight: 600;"';
+            } else if (balance < -0.01) {
+                balanceText = `${balance.toFixed(2)} € (Dlh)`;
+                balanceClass = 'style="color: var(--danger); font-weight: 600;"';
+            } else {
+                balanceText = 'Vyrovnané';
+                balanceClass = 'style="color: var(--text-muted);"';
+            }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight: 500;">${escapeHtml(s.name)}</td>
+                <td>${paidVal.toFixed(2)} €</td>
+                <td>${sharePerShooter.toFixed(2)} €</td>
+                <td ${balanceClass}>${balanceText}</td>
+            `;
+            tableBody.appendChild(tr);
+        });
+    }
+
+    function renderEquipmentPayments() {
+        const box = document.getElementById('equipment-payments-list');
+        if (!box) return;
+
+        box.innerHTML = '';
+        const costInput = document.getElementById('eq-cost');
+        const totalCost = Number(costInput.value || 0);
+        const activeShooters = appData.shooters || [];
+        const numShooters = activeShooters.length;
+
+        const defaultShare = numShooters > 0 ? (totalCost / numShooters).toFixed(2) : 0;
+
+        activeShooters.forEach(s => {
+            const row = document.createElement('div');
+            row.className = 'payment-row';
+            row.innerHTML = `
+                <label style="margin-bottom:0;" for="eq-pay-${s.id}">${escapeHtml(s.name)} (€):</label>
+                <input type="number" id="eq-pay-${s.id}" class="eq-shooter-pay-input" min="0" step="0.01" 
+                    value="${defaultShare}" data-shooter-id="${s.id}" oninput="recalcEquipmentPaymentSum()">
+            `;
+            box.appendChild(row);
+        });
+
+        recalcEquipmentPaymentSum();
+    }
+
+    function recalcEquipmentPaymentSum() {
+        const costInput = document.getElementById('eq-cost');
+        const totalCost = Number(costInput.value || 0);
+
+        let totalPaid = 0;
+        document.querySelectorAll('.eq-shooter-pay-input').forEach(inp => {
+            totalPaid += Number(inp.value || 0);
+        });
+
+        document.getElementById('eq-paid-sum').innerText = `${totalPaid.toFixed(2)} €`;
+
+        const diff = totalCost - totalPaid;
+        const diffSpan = document.getElementById('eq-paid-diff');
+        if (Math.abs(diff) < 0.01) {
+            diffSpan.innerText = 'Suma sedí 👍';
+            diffSpan.style.color = 'var(--success)';
+        } else if (diff > 0) {
+            diffSpan.innerText = `Chýba rozdeliť: ${diff.toFixed(2)} €`;
+            diffSpan.style.color = 'var(--warning)';
+        } else {
+            diffSpan.innerText = `Prebytok: ${Math.abs(diff).toFixed(2)} €`;
+            diffSpan.style.color = 'var(--danger)';
+        }
+    }
+
+    // Save Purchase
+    function savePurchase(e) {
+        e.preventDefault();
+        if (currentUserRole !== 'admin' && currentUserRole !== 'deputy') return;
+
+        const date = document.getElementById('purchase-date').value;
+        const total_cost = Number(document.getElementById('purchase-cost').value);
+        const bullets = Number(document.getElementById('comp-bullets').value);
+        const cases = Number(document.getElementById('comp-cases').value);
+        const primers = Number(document.getElementById('comp-primers').value);
+        const powder = Number(document.getElementById('comp-powder').value);
+
+        const payments = [];
+        document.querySelectorAll('.shooter-pay-input').forEach(inp => {
+            payments.push({
+                shooterId: inp.getAttribute('data-shooter-id'),
+                amount: Number(inp.value || 0),
+                date
+            });
+        });
+
+        const estimated_bullets = Math.min(bullets, cases, primers);
+
+        appData.purchases.push({
+            id: 'p_' + Date.now() + Math.random().toString(36).substr(2, 5),
+            date,
+            total_cost,
+            components: { bullets, cases, primers, powder },
+            payments,
+            estimated_bullets
+        });
+        saveToStorage();
+        switchSection('dashboard');
+        
+        // Reset fields
+        document.getElementById('purchase-cost').value = '';
+        document.getElementById('comp-bullets').value = '';
+        document.getElementById('comp-cases').value = '';
+        document.getElementById('comp-primers').value = '';
+        document.getElementById('comp-powder').value = '';
+        renderPaymentRows();
+        
+        alert("Nákup úspešne uložený!");
+    }
+
+    // Save Production
+    function saveProduction(e) {
+        e.preventDefault();
+        if (currentUserRole !== 'admin' && currentUserRole !== 'deputy') return;
+
+        const date = document.getElementById('prod-date').value;
+        const quantity = Number(document.getElementById('prod-qty').value);
+        const notes = document.getElementById('prod-notes').value;
+
+        const stock = calculateCurrentStock();
+        const powderPerBullet = appData.settings?.powder_per_bullet || 0.320;
+        const powderNeeded = quantity * powderPerBullet;
+
+        let totalBullets = 0; let totalCases = 0; let totalPrimers = 0; let totalPowder = 0;
+        appData.purchases.forEach(p => {
+            totalBullets += Number(p.components.bullets || 0);
+            totalCases += Number(p.components.cases || 0);
+            totalPrimers += Number(p.components.primers || 0);
+            totalPowder += Number(p.components.powder || 0);
+        });
+        
+        let prevProduced = 0;
+        appData.productions.forEach(pr => { prevProduced += Number(pr.quantity || 0); });
+
+        if (quantity > (totalBullets - prevProduced) || powderNeeded > (totalPowder - (prevProduced * powderPerBullet))) {
+            const proceed = confirm("Pozor: Na sklade nie je dostatok fyzických komponentov! Chcete napriek tomu zaevidovať výrobu?");
+            if (!proceed) return;
+        }
+
+        appData.productions.push({
+            id: 'pr_' + Date.now() + Math.random().toString(36).substr(2, 5),
+            date,
+            quantity,
+            notes
+        });
+        saveToStorage();
+        switchSection('dashboard');
+
+        document.getElementById('prod-qty').value = '';
+        document.getElementById('prod-notes').value = '';
+        alert("Výroba bola zaznamenaná!");
+    }
+
+    // Save Consumption
+    function saveConsumption(e) {
+        e.preventDefault();
+        if (currentUserRole !== 'admin' && currentUserRole !== 'deputy') {
+            alert("Nedostatočné práva na zápis spotreby!");
+            return;
+        }
+
+        const shooterId = document.getElementById('cons-shooter').value;
+        const date = document.getElementById('cons-date').value;
+        const quantity = Number(document.getElementById('cons-qty').value);
+        const notes = document.getElementById('cons-notes').value;
+
+        if (!shooterId) {
+            alert("Vyberte strelca!");
+            return;
+        }
+
+        const stock = calculateCurrentStock();
+        if (quantity > stock.finished) {
+            const proceed = confirm(`Pozor: Na sklade je len ${stock.finished}ks hotových nábojov. Chcete aj tak zaznamenať spotrebu?`);
+            if (!proceed) return;
+        }
+
+        appData.consumptions.push({
+            id: 'c_' + Date.now() + Math.random().toString(36).substr(2, 5),
+            shooterId,
+            date,
+            quantity,
+            notes
+        });
+        saveToStorage();
+        switchSection('dashboard');
+
+        document.getElementById('cons-qty').value = '';
+        document.getElementById('cons-notes').value = '';
+        alert("Spotreba nábojov zaznamenaná!");
+    }
+
+    // Add Shooter (Admin only)
+    function addShooter(e) {
+        e.preventDefault();
+        if (currentUserRole !== 'admin') return;
+
+        const name = document.getElementById('new-shooter-name').value.trim();
+        const role = document.getElementById('new-shooter-role').value;
+
+        if (!name) return;
+
+        appData.shooters.push({
+            id: 's_' + Date.now() + Math.random().toString(36).substr(2, 5),
+            name,
+            role
+        });
+        saveToStorage();
+        updateUI();
+
+        document.getElementById('new-shooter-name').value = '';
+        alert(`Strelec ${name} úspešne pridaný! Všetky podiely boli prepočítané.`);
+    }
+
+    // Save Powder load config
+    function saveSettingPowder() {
+        if (currentUserRole !== 'admin') return;
+        const val = Number(document.getElementById('setting-powder-load').value);
+        if (val > 0) {
+            appData.settings.powder_per_bullet = val;
+            saveToStorage();
+            updateUI();
+        }
+    }
+
+    // Save Equipment (Admin/Deputy)
+    function saveEquipment(e) {
+        e.preventDefault();
+        if (currentUserRole !== 'admin' && currentUserRole !== 'deputy') return;
+
+        const date = document.getElementById('eq-date').value;
+        const type = document.getElementById('eq-type').value;
+        const name = document.getElementById('eq-name').value.trim();
+        const cost = Number(document.getElementById('eq-cost').value);
+
+        if (!name) return;
+
+        const payments = [];
+        document.querySelectorAll('.eq-shooter-pay-input').forEach(inp => {
+            payments.push({
+                shooterId: inp.getAttribute('data-shooter-id'),
+                amount: Number(inp.value || 0)
+            });
+        });
+
+        appData.equipment.push({
+            id: 'eq_' + Date.now() + Math.random().toString(36).substr(2, 5),
+            date,
+            type,
+            name,
+            cost,
+            payments
+        });
+        saveToStorage();
+        updateUI();
+
+        document.getElementById('eq-name').value = '';
+        document.getElementById('eq-cost').value = '';
+        renderEquipmentPayments();
+
+        alert("Záznam o investícii bol úspešne uložený!");
+    }
+
+    // --- DELETIONS ---
+    function deletePurchase(id) {
+        if (confirm("Naozaj vymazať tento nákup?")) {
+            appData.purchases = appData.purchases.filter(p => p.id !== id);
+            saveToStorage();
+            updateUI();
+        }
+    }
+
+    function deleteProduction(id) {
+        if (confirm("Naozaj vymazať túto výrobnú šaržu?")) {
+            appData.productions = appData.productions.filter(p => p.id !== id);
+            saveToStorage();
+            updateUI();
+        }
+    }
+
+    function deleteConsumption(id) {
+        if (confirm("Naozaj vymazať tento záznam o spotrebe?")) {
+            appData.consumptions = appData.consumptions.filter(c => c.id !== id);
+            saveToStorage();
+            updateUI();
+        }
+    }
+
+    function deleteEquipment(id) {
+        if (confirm("Naozaj vymazať túto investíciu?")) {
+            appData.equipment = appData.equipment.filter(eq => eq.id !== id);
+            saveToStorage();
+            updateUI();
+        }
+    }
+
+    function deleteShooter(id) {
+        const shooter = appData.shooters.find(s => s.id === id);
+        if (!shooter) return;
+
+        if (confirm(`Naozaj chcete vymazať strelca ${shooter.name}? Nároky a podiely pre ostatných členov sa prepočítajú.`)) {
+            appData.shooters = appData.shooters.filter(s => s.id !== id);
+            saveToStorage();
+            updateUI();
+        }
+    }
+
+    // --- LOGINS (CHECK-IN SYSTEM) ---
+    function renderCheckinShooters() {
+        const select = document.getElementById('select-login-shooter');
+        if (!select) return;
+        
+        select.innerHTML = '';
+        appData.shooters.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            // Get last name (surname) from full name
+            const parts = s.name.trim().split(/\s+/);
+            const lastName = parts[parts.length - 1];
+            opt.innerText = lastName;
+            select.appendChild(opt);
+        });
+    }
+
+    function openLoginModal() {
+        document.getElementById('login-modal').classList.add('active');
+        renderCheckinShooters();
+        
+        const select = document.getElementById('select-login-shooter');
+        if (select && appData.shooters.length > 0) {
+            select.value = appData.shooters[0].id;
+        }
+        
+        document.getElementById('login-pnr').value = '';
+        document.getElementById('login-error').style.display = 'none';
+    }
+
+    function closeLoginModal() {
+        document.getElementById('login-modal').classList.remove('active');
+    }
+
+    function verifyLogin() {
+        const shooterId = document.getElementById('select-login-shooter').value;
+        const password = document.getElementById('login-pnr').value.trim();
+        const errorDiv = document.getElementById('login-error');
+
+        const shooter = appData.shooters.find(s => s.id === shooterId);
+        if (!shooter) return;
+
+        const correctAdminPass = appData.settings?.password_admin || "admin";
+        const correctDeputyPass = appData.settings?.password_deputy || "zastupca";
+
+        if (shooter.role === 'admin') {
+            if (password === correctAdminPass) {
+                currentUserRole = 'admin';
+                sessionStorage.setItem('ammo_tracker_role', 'admin');
+                closeLoginModal();
+                updateUI();
+            } else {
+                errorDiv.style.display = 'block';
+            }
+        } else if (shooter.role === 'deputy') {
+            if (password === correctDeputyPass) {
+                currentUserRole = 'deputy';
+                sessionStorage.setItem('ammo_tracker_role', 'deputy');
+                closeLoginModal();
+                updateUI();
+            } else {
+                errorDiv.style.display = 'block';
+            }
+        } else {
+            // regular shooter, log in as viewer (Hosť)
+            currentUserRole = 'viewer';
+            sessionStorage.setItem('ammo_tracker_role', 'viewer');
+            closeLoginModal();
+            updateUI();
+        }
+    }
+
+    // --- BACKUP & RESTORE ---
+    function exportData() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
+        const dlAnchor = document.createElement('a');
+        dlAnchor.setAttribute("href", dataStr);
+        dlAnchor.setAttribute("download", `ammotracker-backup-${new Date().toISOString().split('T')[0]}.json`);
+        dlAnchor.click();
+    }
+
+    function importData(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            try {
+                const parsed = JSON.parse(event.target.result);
+                if (parsed.shooters && parsed.purchases && parsed.productions && parsed.consumptions) {
+                    appData = parsed;
+                    if (!appData.equipment) appData.equipment = [];
+                    saveToStorage();
+                    updateUI();
+                    alert("Import úspešný!");
+                } else {
+                    alert("Chybná štruktúra súboru!");
+                }
+            } catch (error) {
+                alert(error.message);
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    function resetDatabase() {
+        if (confirm("⚠️ Naozaj vymazať a obnoviť predvolené testovacie dáta?")) {
+            localStorage.removeItem('ammo_tracker_data');
+            sessionStorage.removeItem('ammo_tracker_role');
+            loadData();
+            updateUI();
+            switchSection('dashboard');
+            alert("Aplikácia bola vyresetovaná.");
+        }
+    }
+
+    // --- COST CALCULATOR ---
+    function calculateBulletCost() {
+        const bulletPrice = Number(document.getElementById('calc-bullet-price')?.value || 0);
+        const casePrice = Number(document.getElementById('calc-case-price')?.value || 0);
+        const primerPrice = Number(document.getElementById('calc-primer-price')?.value || 0);
+        const powderKgPrice = Number(document.getElementById('calc-powder-price')?.value || 0);
+
+        const powderLoad = appData.settings?.powder_per_bullet || 0.320; // grams per bullet
+        const powderCostPerBullet = powderLoad * (powderKgPrice / 1000.0);
+        
+        const costPerRound = bulletPrice + casePrice + primerPrice + powderCostPerBullet;
+        const costPer1000 = costPerRound * 1000;
+        
+        const factoryPrice = 0.28; // € per factory round
+        const savingsPer1000 = Math.max(0, (factoryPrice - costPerRound) * 1000);
+
+        const cRoundEl = document.getElementById('cost-per-bullet');
+        if (cRoundEl) cRoundEl.innerText = `${costPerRound.toFixed(3)} €`;
+        
+        const c1000El = document.getElementById('cost-per-1000');
+        if (c1000El) c1000El.innerText = `${costPer1000.toFixed(2)} €`;
+
+        const cSavingsEl = document.getElementById('cost-savings-1000');
+        if (cSavingsEl) cSavingsEl.innerText = `${savingsPer1000.toFixed(2)} €`;
+
+        // Save inputs to settings without triggering complete re-render to avoid loop
+        if (appData.settings) {
+            appData.settings.calc_bullet = bulletPrice;
+            appData.settings.calc_case = casePrice;
+            appData.settings.calc_primer = primerPrice;
+            appData.settings.calc_powder = powderKgPrice;
+            // Write to localStorage silently
+            localStorage.setItem('ammo_tracker_data', JSON.stringify(appData));
+        }
+    }
+
+    // --- PAYMENTS & BILLING FOR COMPONENTS ---
+    function renderPaymentsHistory() {
+        const historyList = document.getElementById('payments-history-list');
+        const tableBody = document.getElementById('comp-balance-table-body');
+        if (!historyList || !tableBody) return;
+
+        // 1. Gather all component payments
+        const allPayments = [];
+        let totalCompPaid = 0;
+        const activeShooters = appData.shooters || [];
+        const numShooters = activeShooters.length;
+
+        const paidDict = {};
+        activeShooters.forEach(s => paidDict[s.id] = 0);
+
+        appData.purchases.forEach(p => {
+            totalCompPaid += Number(p.total_cost || 0);
+            p.payments.forEach(pay => {
+                if (paidDict[pay.shooterId] !== undefined) {
+                    paidDict[pay.shooterId] += Number(pay.amount || 0);
+                }
+                allPayments.push({
+                    date: pay.date || p.date,
+                    shooterId: pay.shooterId,
+                    amount: pay.amount,
+                    purchaseId: p.id,
+                    est_bullets: p.estimated_bullets
+                });
+            });
+        });
+
+        // 2. Sort payments by date descending
+        allPayments.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        // 3. Render history list
+        historyList.innerHTML = '';
+        if (allPayments.length === 0) {
+            historyList.innerHTML = '<div class="no-admin-access-msg">Zatiaľ neboli zaevidované žiadne platby</div>';
+        } else {
+            allPayments.forEach(pay => {
+                const shooter = appData.shooters.find(s => s.id === pay.shooterId);
+                const nameStr = shooter ? shooter.name : 'Neznámy strelec';
+                
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.innerHTML = `
+                    <div class="history-info">
+                        <span class="history-title">Príspevok: ${escapeHtml(nameStr)}</span>
+                        <span class="history-date">Dátum: ${pay.date} • Pre nákup na ~${(pay.est_bullets || 0).toLocaleString()} ks nábojov</span>
+                    </div>
+                    <div class="history-action">
+                        <span class="history-amount" style="color: var(--success);">${pay.amount.toFixed(2)} €</span>
+                    </div>
+                `;
+                historyList.appendChild(item);
+            });
+        }
+
+        // 4. Render balance table
+        const sharePerShooter = numShooters > 0 ? (totalCompPaid / numShooters) : 0;
+        document.getElementById('comp-total-investment').innerText = `${totalCompPaid.toFixed(2)} €`;
+        document.getElementById('comp-share-per-shooter').innerText = `${sharePerShooter.toFixed(2)} €`;
+
+        tableBody.innerHTML = '';
+        if (numShooters === 0) {
+            tableBody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:15px; color:var(--text-muted);">Žiadni strelci</td></tr>`;
+            return;
+        }
+
+        activeShooters.forEach(s => {
+            const paidVal = paidDict[s.id] || 0;
+            const balance = paidVal - sharePerShooter;
+            
+            let balanceClass = '';
+            let balanceText = '';
+            if (balance > 0.01) {
+                balanceText = `+${balance.toFixed(2)} € (Prebytok)`;
+                balanceClass = 'style="color: var(--success); font-weight: 600;"';
+            } else if (balance < -0.01) {
+                balanceText = `${balance.toFixed(2)} € (Dlh)`;
+                balanceClass = 'style="color: var(--danger); font-weight: 600;"';
+            } else {
+                balanceText = 'Vyrovnané';
+                balanceClass = 'style="color: var(--text-muted);"';
+            }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight: 500;">${escapeHtml(s.name)}</td>
+                <td>${paidVal.toFixed(2)} €</td>
+                <td>${sharePerShooter.toFixed(2)} €</td>
+                <td ${balanceClass}>${balanceText}</td>
+            `;
+            tableBody.appendChild(tr);
+        });
+    }
+
+    // --- SAVE CUSTOM PASSWORDS ---
+    function saveCustomPasswords(e) {
+        e.preventDefault();
+        if (currentUserRole !== 'admin' && currentUserRole !== 'deputy') return;
+
+        if (currentUserRole === 'admin') {
+            const newAdmin = document.getElementById('setting-pass-admin').value;
+            const newDeputy = document.getElementById('setting-pass-deputy').value;
+            const newShooter = document.getElementById('setting-pass-shooter').value;
+
+            if (!newAdmin || !newDeputy || !newShooter) {
+                alert("Heslá nemôžu byť prázdne!");
+                return;
+            }
+
+            if (!appData.settings) appData.settings = {};
+            appData.settings.password_admin = newAdmin;
+            appData.settings.password_deputy = newDeputy;
+            appData.settings.password_shooter = newShooter;
+            saveToStorage();
+            updateUI();
+            alert("Nové heslá boli úspešne uložené!");
+        } else if (currentUserRole === 'deputy') {
+            const newDeputy = document.getElementById('setting-pass-deputy').value;
+            const newShooter = document.getElementById('setting-pass-shooter').value;
+            
+            if (!newDeputy || !newShooter) {
+                alert("Heslá nemôžu byť prázdne!");
+                return;
+            }
+
+            if (!appData.settings) appData.settings = {};
+            appData.settings.password_deputy = newDeputy;
+            appData.settings.password_shooter = newShooter;
+            saveToStorage();
+            updateUI();
+            alert("Heslo zástupcu a strelca bolo úspešne uložené!");
+        }
+    }
+
+    function togglePasswordsVisibility(checkbox) {
+        const type = checkbox.checked ? 'text' : 'password';
+        
+        const pwdAdmin = document.getElementById('setting-pass-admin');
+        const pwdDep = document.getElementById('setting-pass-deputy');
+        const pwdShooter = document.getElementById('setting-pass-shooter');
+        
+        if (pwdAdmin && currentUserRole === 'admin') pwdAdmin.type = type;
+        if (pwdDep) pwdDep.type = type;
+        if (pwdShooter) pwdShooter.type = type;
+    }
+
+    // --- UTILS ---
+    function escapeHtml(text) {
+        if (!text) return '';
+        const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+        return text.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    // Hook up cost input listener directly for Dillon Equipment financing
+    const eqCostEl = document.getElementById('eq-cost');
+    if (eqCostEl) {
+        eqCostEl.addEventListener('input', () => {
+            const totalCost = Number(eqCostEl.value || 0);
+            const inputs = document.querySelectorAll('.eq-shooter-pay-input');
+            const num = inputs.length;
+            if (num > 0) {
+                const share = (totalCost / num).toFixed(2);
+                inputs.forEach(inp => {
+                    inp.value = share;
+                });
+            }
+            recalcEquipmentPaymentSum();
+        });
+    }
+</script>
+</body>
+</html>
